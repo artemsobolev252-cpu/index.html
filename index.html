@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PERSONA — система создания ИИ-блогера</title>
+<meta name="description" content="Система из 6 модулей: собираете виртуального персонажа с зафиксированным лицом и голосом, ставите производство вертикальных роликов на конвейер.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#E7E9ED;
+  --panel:#F8F9FB;
+  --ink:#14161B;
+  --ink-soft:#454A56;
+  --muted:#787E8B;
+  --line:#D1D5DD;
+  --accent:#4A3AFF;
+  --accent-soft:#E9E6FF;
+  --radius:16px;
+  --maxw:1160px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:"Inter Tight",system-ui,-apple-system,sans-serif;
+  font-size:17px;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 28px}
+h1,h2,h3{font-family:"Syne",system-ui,sans-serif;font-weight:700;line-height:1.05;letter-spacing:-.02em}
+a{color:inherit}
+
+/* ---------- utility label type ---------- */
+.eyebrow{
+  font-family:"JetBrains Mono",monospace;
+  font-size:11px;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  color:var(--muted);
+  display:flex;align-items:center;gap:9px;
+}
+.eyebrow::before{
+  content:"";width:6px;height:6px;background:var(--accent);
+  display:block;flex:none;
+}
+.mono{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+
+/* ---------- nav ---------- */
+.nav{position:sticky;top:0;z-index:50;background:rgba(231,233,237,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav-in{max-width:var(--maxw);margin:0 auto;padding:16px 28px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{font-family:"Syne",sans-serif;font-weight:800;font-size:19px;letter-spacing:.14em}
+.nav-links{display:flex;align-items:center;gap:26px}
+.nav-links a{font-size:14px;text-decoration:none;color:var(--ink-soft)}
+.nav-links a:hover{color:var(--ink)}
+
+/* ---------- buttons ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  padding:14px 26px;border-radius:100px;border:1px solid transparent;
+  font-family:"Inter Tight",sans-serif;font-size:15px;font-weight:600;
+  text-decoration:none;cursor:pointer;transition:transform .18s ease,background .18s ease,color .18s ease;
+}
+.btn-primary{background:var(--ink);color:var(--paper)}
+.btn-primary:hover{background:var(--accent);transform:translateY(-2px)}
+.btn-ghost{border-color:var(--line);color:var(--ink)}
+.btn-ghost:hover{border-color:var(--ink);transform:translateY(-2px)}
+.btn-accent{background:var(--accent);color:#fff}
+.btn-accent:hover{transform:translateY(-2px);background:#3A2BE0}
+.btn-sm{padding:10px 20px;font-size:14px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+/* ---------- hero ---------- */
+.hero{padding:82px 0 96px}
+.hero-grid{display:grid;grid-template-columns:1.02fr .98fr;gap:64px;align-items:center}
+.hero h1{font-size:clamp(38px,5.1vw,66px);margin:22px 0 20px}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero-lead{font-size:19px;color:var(--ink-soft);max-width:30em}
+.hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.hero-note{margin-top:18px;color:var(--muted);font-size:13.5px}
+
+/* ---------- signature: reference sheet ---------- */
+.sheet{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px;box-shadow:0 30px 60px -40px rgba(20,22,27,.45);
+}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 14px;color:var(--muted)}
+.cells{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cell{
+  position:relative;background:var(--paper);border:1px solid var(--line);border-radius:10px;
+  aspect-ratio:3/4;overflow:hidden;display:flex;align-items:center;justify-content:center;
+  opacity:0;animation:pop .7s cubic-bezier(.2,.7,.3,1) forwards;
+}
+.cell:nth-child(1){animation-delay:.10s}
+.cell:nth-child(2){animation-delay:.20s}
+.cell:nth-child(3){animation-delay:.30s}
+.cell:nth-child(4){animation-delay:.40s}
+.cell:nth-child(5){animation-delay:.50s}
+.cell:nth-child(6){animation-delay:.60s}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+.cell svg{width:78%;height:78%;display:block;transition:transform .5s ease}
+.cell::after{content:"";position:absolute;inset:0;pointer-events:none}
+.c2 svg{transform:perspective(420px) rotateY(-24deg)}
+.c3 svg{transform:perspective(420px) rotateY(24deg)}
+.c4 svg{transform:perspective(420px) rotateY(52deg)}
+.c5 svg{transform:perspective(420px) rotateY(-8deg)}
+.c5::after{background:linear-gradient(100deg,rgba(74,58,255,.14),transparent 62%)}
+.c6::after{background:linear-gradient(260deg,rgba(74,58,255,.20),transparent 58%)}
+.cell-tag{
+  position:absolute;left:8px;bottom:7px;z-index:2;
+  font-family:"JetBrains Mono",monospace;font-size:9px;letter-spacing:.1em;
+  color:var(--muted);text-transform:uppercase;
+}
+.cell-seed{position:absolute;right:8px;top:7px;z-index:2;font-family:"JetBrains Mono",monospace;font-size:9px;color:var(--muted)}
+.sheet-foot{
+  margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--accent-soft);
+  display:flex;justify-content:space-between;align-items:center;color:var(--accent);
+}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block;margin-right:8px;animation:blink 2.2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* ---------- sections ---------- */
+section{padding:88px 0}
+.sec-head{max-width:640px;margin-bottom:44px}
+.sec-head h2{font-size:clamp(28px,3.6vw,44px);margin:16px 0 14px}
+.sec-head p{color:var(--ink-soft)}
+.divider{height:1px;background:var(--line)}
+
+/* ---------- cards ---------- */
+.cards-3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:28px}
+.card h3{font-size:21px;margin-bottom:10px}
+.card p{color:var(--ink-soft);font-size:15.5px}
+
+.modules{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.mod{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:26px;transition:border-color .2s ease,transform .2s ease}
+.mod:hover{border-color:var(--accent);transform:translateY(-3px)}
+.mod .mono{color:var(--accent);display:block;margin-bottom:14px}
+.mod h3{font-size:19px;margin-bottom:9px}
+.mod p{color:var(--ink-soft);font-size:15px}
+
+/* ---------- benefits ---------- */
+.benefits{background:var(--ink);color:var(--paper);border-radius:24px;padding:56px 48px}
+.benefits .eyebrow{color:rgba(231,233,237,.6)}
+.benefits h2{color:var(--paper);font-size:clamp(26px,3.2vw,38px);margin:16px 0 40px;max-width:16em}
+.ben-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:28px}
+.ben-num{font-family:"Syne",sans-serif;font-weight:800;font-size:40px;color:#fff;line-height:1;margin-bottom:12px}
+.ben-num span{font-size:17px;font-weight:600;margin-left:4px;color:rgba(231,233,237,.65)}
+.ben p{color:rgba(231,233,237,.72);font-size:15px}
+
+/* ---------- pipeline ---------- */
+.steps{display:grid;grid-template-columns:repeat(6,1fr);gap:0;border-top:1px solid var(--line)}
+.step{padding:24px 20px 24px 0;border-right:1px solid var(--line)}
+.step:last-child{border-right:none;padding-right:0}
+.step .mono{color:var(--accent);display:block;margin-bottom:12px}
+.step h3{font-size:16px;margin-bottom:7px}
+.step p{font-size:14px;color:var(--muted)}
+
+/* ---------- pricing ---------- */
+.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:start}
+.tier{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:32px;display:flex;flex-direction:column;min-height:100%}
+.tier-featured{background:var(--ink);border-color:var(--ink);color:var(--paper);position:relative;padding-top:44px}
+.ribbon{position:absolute;top:16px;right:22px;font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.14em;color:var(--ink);background:var(--accent-soft);padding:5px 11px;border-radius:100px}
+.tier h3{font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.tier-featured h3{color:rgba(231,233,237,.6)}
+.price{font-family:"Syne",sans-serif;font-weight:800;font-size:46px;margin:14px 0 6px;letter-spacing:-.03em}
+.tier-desc{font-size:15px;color:var(--ink-soft);margin-bottom:22px;min-height:48px}
+.tier-featured .tier-desc{color:rgba(231,233,237,.7)}
+.tier ul{list-style:none;margin-bottom:28px;flex:1}
+.tier li{font-size:15px;padding:9px 0 9px 26px;position:relative;border-bottom:1px solid var(--line)}
+.tier-featured li{border-bottom-color:rgba(231,233,237,.14)}
+.tier li::before{content:"";position:absolute;left:2px;top:17px;width:9px;height:2px;background:var(--accent)}
+.tier .btn{width:100%}
+.tier-note{margin-top:14px;text-align:center;font-size:12.5px;color:var(--muted)}
+.tier-featured .tier-note{color:rgba(231,233,237,.55)}
+
+/* ---------- faq ---------- */
+.faq{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:26px}
+.q h3{font-size:17px;margin-bottom:9px}
+.q p{font-size:15px;color:var(--ink-soft)}
+
+/* ---------- final ---------- */
+.final{text-align:center;padding:96px 0}
+.final h2{font-size:clamp(30px,4.4vw,54px);max-width:15em;margin:20px auto 18px}
+.final p{color:var(--ink-soft);max-width:34em;margin:0 auto 32px}
+.final .eyebrow{justify-content:center}
+footer{border-top:1px solid var(--line);padding:32px 0 48px}
+.foot-in{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+
+/* ---------- reveal ---------- */
+.reveal{opacity:0;transform:translateY(20px);transition:opacity .6s ease,transform .6s ease}
+.reveal.on{opacity:1;transform:none}
+
+/* ---------- responsive ---------- */
+@media(max-width:960px){
+  .hero-grid{grid-template-columns:1fr;gap:44px}
+  .cards-3,.modules,.faq{grid-template-columns:1fr 1fr}
+  .tiers{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr 1fr 1fr}
+  .step{border-bottom:1px solid var(--line);padding-right:20px}
+  .ben-grid{grid-template-columns:1fr 1fr;gap:26px}
+  .benefits{padding:40px 28px}
+}
+@media(max-width:640px){
+  body{font-size:16px}
+  .wrap{padding:0 20px}
+  .nav-links a:not(.btn){display:none}
+  .hero{padding:52px 0 64px}
+  section{padding:64px 0}
+  .cards-3,.modules,.faq{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr}
+  .step{border-right:none}
+  .ben-grid{grid-template-columns:1fr}
+  .cells{gap:8px}
+  .sheet{padding:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  .cell,.reveal{opacity:1;transform:none;filter:none}
+}
+</style>
+</head>
+<body>
+
+<!-- face symbol -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="face" viewBox="0 0 100 130">
+    <g fill="none" stroke="#14161B" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity=".78">
+      <path d="M50 14c14 0 24 12 24 30 0 14-4 26-12 36-4 5-8 8-12 8s-8-3-12-8C30 70 26 58 26 44c0-18 10-30 24-30z" fill="rgba(74,58,255,.07)"/>
+      <path d="M28 38c6-14 16-18 22-18 8 0 18 5 22 18"/>
+      <path d="M35 45c3-3 8-3 11-1M54 44c3-2 8-2 11 1"/>
+      <path d="M50 50v13c0 3-3 4-5 3"/>
+      <path d="M43 74c3 2 11 2 14 0"/>
+      <path d="M32 52l8 18 10 6M68 52l-8 18-10 6" opacity=".35"/>
+      <path d="M38 80l12 8 12-8" opacity=".5"/>
+      <path d="M26 48c-3 0-4 6-1 8M74 48c3 0 4 6 1 8"/>
+      <path d="M42 86v12M58 86v12"/>
+      <path d="M22 120c4-16 14-21 20-22M78 120c-4-16-14-21-20-22"/>
+    </g>
+    <ellipse cx="40" cy="51" rx="4.4" ry="2.4" fill="#14161B" opacity=".82"/>
+    <ellipse cx="60" cy="51" rx="4.4" ry="2.4" fill="#14161B" opacity=".82"/>
+    <circle cx="63.5" cy="62" r="1.5" fill="#4A3AFF"/>
+  </symbol>
+</svg>
+
+<nav class="nav">
+  <div class="nav-in">
+    <div class="brand">PERSONA</div>
+    <div class="nav-links">
+      <a href="#inside">Что внутри</a>
+      <a href="#pipeline">Конвейер</a>
+      <a href="#tiers">Тарифы</a>
+      <a href="#tiers" class="btn btn-primary btn-sm">Забрать систему</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Система · ИИ-блогер · 6 модулей</div>
+      <h1>ИИ-блогер,<br>у которого <em>не плывёт лицо</em></h1>
+      <p class="hero-lead">Собираете виртуального персонажа, жёстко фиксируете его лицо и голос и ставите производство вертикальных роликов на конвейер: 20 минут на ролик вместо вечера.</p>
+      <div class="hero-cta">
+        <a href="#tiers" class="btn btn-primary">Забрать систему — $149</a>
+        <a href="#inside" class="btn btn-ghost">Что внутри</a>
+      </div>
+      <p class="hero-note">Мгновенный доступ после оплаты · Обновления модулей бесплатно</p>
+    </div>
+
+    <div class="sheet" role="img" aria-label="Референс-лист персонажа: один и тот же человек в шести ракурсах и режимах света">
+      <div class="sheet-head">
+        <span class="mono">Референс-лист · ПЕРСОНАЖ 01</span>
+        <span class="mono">6 / 12</span>
+      </div>
+      <div class="cells">
+        <div class="cell c1"><svg viewBox="0 0 100 130"><use href="#face"/></svg><span class="cell-seed">01</span><span class="cell-tag">Анфас · база</span></div>
+        <div class="cell c2"><svg viewBox="0 0 100 130"><use href="#face"/></svg><span class="cell-seed">02</span><span class="cell-tag">3/4 влево</span></div>
+        <div class="cell c3"><svg viewBox="0 0 100 130"><use href="#face"/></svg><span class="cell-seed">03</span><span class="cell-tag">3/4 вправо</span></div>
+        <div class="cell c4"><svg viewBox="0 0 100 130"><use href="#face"/></svg><span class="cell-seed">04</span><span class="cell-tag">Профиль</span></div>
+        <div class="cell c5"><svg viewBox="0 0 100 130"><use href="#face"/></svg><span class="cell-seed">05</span><span class="cell-tag">Боковой свет</span></div>
+        <div class="cell c6"><svg viewBox="0 0 100 130"><use href="#face"/></svg><span class="cell-seed">06</span><span class="cell-tag">Контровой</span></div>
+      </div>
+      <div class="sheet-foot">
+        <span class="mono"><i class="dot"></i>Лок активен</span>
+        <span class="mono">Сверка по 6 точкам</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap"><div class="divider"></div></div>
+
+<section id="problem">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">Почему блоги умирают на пятом ролике</div>
+      <h2>Проблема не в генерации. Проблема в повторяемости.</h2>
+      <p>Сгенерировать красивое лицо умеет любой. Сгенерировать его двести раз подряд одинаковым — почти никто. Именно на этом разваливаются аккаунты, а не на качестве картинки.</p>
+    </div>
+    <div class="cards-3">
+      <div class="card reveal">
+        <h3>Лицо меняется</h3>
+        <p>Между роликами персонаж «стареет», уезжает разрез глаз и линия челюсти. Зритель не запоминает того, кого не может узнать, и не подписывается.</p>
+      </div>
+      <div class="card reveal">
+        <h3>Каждый ролик с нуля</h3>
+        <p>Без конвейера один ролик съедает вечер целиком. На седьмом вечере автор выгорает и бросает аккаунт на 400 подписчиках.</p>
+      </div>
+      <div class="card reveal">
+        <h3>Некому продать</h3>
+        <p>Персонаж собран «в целом красивым», без ниши и без рекламодателя. Аудитория приходит случайная, и блог не окупается даже на миллионе просмотров.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="inside">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">Состав</div>
+      <h2>Шесть модулей, которые закрывают весь путь</h2>
+      <p>Первые три делаются один раз и создают актив. Последние три — это конвейер, который вы крутите каждую неделю.</p>
+    </div>
+    <div class="modules">
+      <div class="mod reveal"><span class="mono">M01</span><h3>Позиционирование</h3><p>Карта персонажа и визуальный паспорт: двадцать полей, которые нужно зафиксировать словами до первого кадра. Всё незафиксированное будет меняться само.</p></div>
+      <div class="mod reveal"><span class="mono">M02</span><h3>Визуальный лок</h3><p>Два метода удержания лица: быстрый на референс-кадре и промышленный на собственной LoRA. Плюс чек-лист сверки по шести точкам и разбор, где лок ломается.</p></div>
+      <div class="mod reveal"><span class="mono">M03</span><h3>Голос</h3><p>Подбор синтетического голоса, фиксация настроек как части персонажа и правильный порядок липсинка — тот, при котором артикуляция не плывёт.</p></div>
+      <div class="mod reveal"><span class="mono">M04</span><h3>Конвейер</h3><p>Шесть шагов от сценария до публикации и таблица типовых поломок: распадаются руки, мёртвые глаза, дрейф лица к концу кадра — с готовыми решениями.</p></div>
+      <div class="mod reveal"><span class="mono">M05</span><h3>Контент-матрица</h3><p>Пять форматов на шесть тем — тридцать сценарных связок. Месяц ежедневных публикаций без выдумывания с чистого листа.</p></div>
+      <div class="mod reveal"><span class="mono">M06</span><h3>Деньги и маркировка</h3><p>Четыре канала дохода, сборка медиакита с первого месяца и требования площадок к ярлыкам ИИ-контента — по каждой платформе отдельно.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="benefits reveal">
+      <div class="eyebrow">Что меняется</div>
+      <h2>Вместо вечера на ролик — конвейер и актив, который работает дальше</h2>
+      <div class="ben-grid">
+        <div class="ben"><div class="ben-num">20<span>мин</span></div><p>на готовый ролик после того, как конвейер настроен один раз</p></div>
+        <div class="ben"><div class="ben-num">12<span>кадров</span></div><p>референс-базы, из которой собирается почти любая сцена без новой сверки</p></div>
+        <div class="ben"><div class="ben-num">30<span>сценариев</span></div><p>готовых связок формата и темы — контент на месяц вперёд</p></div>
+        <div class="ben"><div class="ben-num">14<span>дней</span></div><p>план запуска по дням: от пустого листа до первой статистики</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pipeline">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">Конвейер</div>
+      <h2>Шесть шагов, всегда в этом порядке</h2>
+      <p>Порядок здесь и есть метод. Проверка лица до анимации, а не после, экономит больше времени, чем любой ускоритель генерации.</p>
+    </div>
+    <div class="steps reveal">
+      <div class="step"><span class="mono">01</span><h3>Сценарий</h3><p>90 символов на 15 секунд. Хук пишется последним.</p></div>
+      <div class="step"><span class="mono">02</span><h3>Раскадровка</h3><p>Кадры по 4–6 секунд. Длиннее — лицо поплывёт.</p></div>
+      <div class="step"><span class="mono">03</span><h3>Ключевые кадры</h3><p>Из референс-листа или через лок. Сверка до анимации.</p></div>
+      <div class="step"><span class="mono">04</span><h3>Оживление</h3><p>Видео из изображения. Одно действие на кадр.</p></div>
+      <div class="step"><span class="mono">05</span><h3>Сборка</h3><p>Звук, липсинк, субтитры — половина смотрит без звука.</p></div>
+      <div class="step"><span class="mono">06</span><h3>Публикация</h3><p>С ярлыком ИИ-контента. Метка не режет охваты, её отсутствие режет.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="tiers">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">Тарифы</div>
+      <h2>Выберите глубину</h2>
+      <p>Метод одинаковый во всех тарифах. Разница в том, сколько работы вы делаете руками, а сколько получаете готовым.</p>
+    </div>
+    <div class="tiers">
+
+      <div class="tier reveal">
+        <h3>Старт</h3>
+        <div class="price">$49</div>
+        <p class="tier-desc">Если нужен только метод, а материалы вы соберёте сами.</p>
+        <ul>
+          <li>Все 6 модулей, PDF</li>
+          <li>Библиотека промптов</li>
+          <li>Чек-лист сверки по 6 точкам</li>
+          <li>Шаблоны карты персонажа и визуального паспорта</li>
+        </ul>
+        <a href="#" class="btn btn-ghost">Купить «Старт»</a>
+        <p class="tier-note">Доступ навсегда</p>
+      </div>
+
+      <div class="tier tier-featured reveal">
+        <span class="ribbon">Выбирают чаще</span>
+        <h3>Система</h3>
+        <div class="price">$149</div>
+        <p class="tier-desc">Метод плюс все рабочие материалы. Экономит первую неделю целиком.</p>
+        <ul>
+          <li>Всё из «Старта»</li>
+          <li>30 сценарных связок таблицей</li>
+          <li>Референс-лист: 12 кадров с промптами</li>
+          <li>Шаблон автопостинга на n8n</li>
+          <li>План запуска на 14 дней</li>
+          <li>Бесплатные обновления модулей</li>
+        </ul>
+        <a href="#" class="btn btn-accent">Купить «Систему»</a>
+        <p class="tier-note">Мгновенный доступ после оплаты</p>
+      </div>
+
+      <div class="tier reveal">
+        <h3>Под ключ</h3>
+        <div class="price">$490</div>
+        <p class="tier-desc">Персонаж собирается за вас. Вы получаете готовый актив и запускаетесь сразу.</p>
+        <ul>
+          <li>Всё из «Системы»</li>
+          <li>Персонаж под вашу нишу: лок, референс-лист, голос</li>
+          <li>5 готовых роликов</li>
+          <li>Разбор ниши и списка рекламодателей</li>
+          <li>30 дней поддержки в переписке</li>
+        </ul>
+        <a href="#" class="btn btn-ghost">Занять место</a>
+        <p class="tier-note">5 мест в месяц</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">Вопросы</div>
+      <h2>Что обычно спрашивают</h2>
+    </div>
+    <div class="faq">
+      <div class="q reveal"><h3>Нужны ли навыки монтажа или программирования?</h3><p>Нет. Базовый метод визуального лока не требует кода, а сборка ролика делается в любом простом редакторе. Продвинутый метод с собственной LoRA описан отдельно — он опционален.</p></div>
+      <div class="q reveal"><h3>Сколько стоят сами инструменты?</h3><p>Подписки на генератор изображений и генератор видео — ориентировочно $30–60 в месяц на старте. В стоимость системы они не входят, и это честнее, чем обещать «всё бесплатно».</p></div>
+      <div class="q reveal"><h3>Не заблокируют ли аккаунт за ИИ-контент?</h3><p>Площадки не запрещают синтетический контент — они требуют его помечать. Виртуальные персонажи попадают под это требование прямо. Корректная маркировка не мешает ни охватам, ни монетизации; её отсутствие приводит к принудительным ярлыкам и урезанию показов. Модуль 6 разбирает процедуру по каждой платформе.</p></div>
+      <div class="q reveal"><h3>Сколько времени до первых денег?</h3><p>Честный ответ: зависит от ниши и регулярности. План на 14 дней доводит до работающего конвейера и первой статистики. Рекламные интеграции обычно начинаются после нескольких тысяч подписчиков с живым удержанием.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap">
+    <div class="eyebrow">Готовы начать</div>
+    <h2>Персонаж, которого узнают с первого кадра</h2>
+    <p>Один раз собрать актив — и дальше выпускать ролики, не начиная каждый раз заново.</p>
+    <a href="#tiers" class="btn btn-primary">Выбрать тариф</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-in">
+    <span>PERSONA — система создания ИИ-блогера</span>
+    <span>Результат зависит от исполнения и выбранной ниши. Система даёт метод, а не гарантию дохода.</span>
+  </div>
+</footer>
+
+<script>
+const io = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } });
+}, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+document.querySelectorAll('.reveal').forEach((el, i) => {
+  el.style.transitionDelay = (i % 4) * 60 + 'ms';
+  io.observe(el);
+});
+</script>
+</body>
+</html>
